@@ -1,0 +1,50 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.80'
+}
+
+group = 'skpc9.ysmqm'
+version = '1.0.0'
+
+legacyForge {
+    // Minecraft version + Forge version. This single setter enables modding;
+    // calling another setter (e.g. mcpVersion) would enable it a second time
+    // and Gradle would fail with "cannot enable modding twice".
+    version = '1.20.1-47.4.22'
+}
+
+repositories {
+    maven {
+        name = 'MinecraftForge'
+        url = 'https://maven.minecraftforge.net/'
+    }
+    maven {
+        name = 'NeoForged'
+        url = 'https://maven.neoforged.net/releases'
+    }
+    mavenCentral()
+}
+
+def jarName = "ysm-quick-menu-${project.version}-forge-1.20.1.jar"
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/mods.toml') {
+        expand version: project.version
+    }
+}
+
+jar {
+    archiveFileName = jarName
+}
+
+// MDG legacyforge remaps the jar to SRG for production. The reobf task is the
+// one that actually produces the artifact shipped to players.
+tasks.named('reobfJar') {
+    archiveFileName = jarName
+}

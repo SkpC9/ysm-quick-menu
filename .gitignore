@@ -1,0 +1,25 @@
+# Gradle
+.gradle/
+build/
+run/
+!gradle/wrapper/gradle-wrapper.jar
+
+# 构建产物
+*.class
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# 系统
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# 本地覆盖
+gradle.local.properties
+AGENTS.local.md

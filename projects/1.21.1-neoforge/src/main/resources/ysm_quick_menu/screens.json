@@ -1,0 +1,9 @@
+{
+  "_comment": "YSM 界面类名（混淆名），每次 YSM 发版都可能变化。用户可在 config/ysm-quick-menu.json 的 screens 里追加候选，那里优先级更高。",
+  "model": [
+    "com.elfmcys.yesstevemodel.O0o0Oo0Oo0Ooo0oO000o0OOO"
+  ],
+  "extra_player_render": [
+    "com.elfmcys.yesstevemodel.oOOo0o000OOOoo0oO0OoOO00"
+  ]
+}

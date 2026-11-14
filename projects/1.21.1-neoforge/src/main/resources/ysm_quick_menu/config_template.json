@@ -1,0 +1,40 @@
+{
+  "configVersion": 1,
+
+  "_comment": "YSM Quick Menu 配置文件。这是标准 JSON，不支持 // 或 /* */ 注释，所以说明都放在以 _ 开头的字段里（可以删，不影响功能）。修改后需要重启客户端；删掉本文件会在下次启动时重新生成默认模板（不会覆盖已有文件，但删除是手动的）。",
+
+  "_comment_screens": "【类名教程】YSM 每次发版都会重新混淆界面类名，按钮会因此消失。把新类名填进对应数组即可，不用等模组更新。格式是完整类名，例如 com.elfmcys.yesstevemodel.AbCdEf12。这里填的名字会排在内置默认名之前，找不到的自动跳过，顺序就是优先级。找类名的方法：python tools/find_ysm_screens.py <YSM jar>；模型选择界面通常是最大的 Screen 子类（约 33KB），额外玩家渲染界面约 8KB、class 里含字符串 \"YSM Extra Player Render Config GUI\"。",
+  "screens": {
+    "model": [],
+    "extra_player_render": []
+  },
+
+  "_comment_buttons": "【按钮教程】enabled：是否显示这个按钮；text：按钮文字，留空则使用内置的中/英文；anchor：锚点，可选 bottom_center / bottom_left / bottom_right / top_left / top_right / custom，同一个锚点上的多个按钮会自动并排，横向空间不够时自动上下堆叠。",
+
+  "buttons": {
+    "model": {
+      "enabled": true,
+      "text": "",
+      "anchor": "bottom_center",
+      "_comment_xy": "【坐标教程】一般用 anchor 自动排版就够了，x / y 只在 anchor 为 custom 时生效。坐标系：屏幕左上角是 (0,0)，x 向右增大，y 向下增大，单位是 GUI 像素（受“界面尺寸”缩放影响，缩放越大同样的数字看起来越大）。举例：想放右上角，可以 anchor 填 top_right，再 offsetX 填 -20、offsetY 填 40 往左下微调；如果一定要绝对坐标，就把 anchor 改成 custom，x 填 20、y 填 40，按钮左上角就会落在距屏幕左边 20、上边 40 的位置。offsetX / offsetY 是在锚点算出的位置上的微调，正数向右 / 向下。",
+      "x": null,
+      "y": null,
+      "offsetX": 0,
+      "offsetY": 0,
+      "width": 120,
+      "height": 20
+    },
+    "extra_player_render": {
+      "enabled": true,
+      "text": "",
+      "anchor": "bottom_center",
+      "_comment_xy": "【坐标教程】同上：x / y 只在 anchor 为 custom 时生效；平时用 anchor + offsetX / offsetY 即可。",
+      "x": null,
+      "y": null,
+      "offsetX": 0,
+      "offsetY": 0,
+      "width": 120,
+      "height": 20
+    }
+  }
+}

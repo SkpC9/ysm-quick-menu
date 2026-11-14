@@ -1,0 +1,5 @@
+{
+  "skpc9_ysm_quick_menu.button.model": "YSM 模型",
+  "skpc9_ysm_quick_menu.button.extra_player_render": "额外玩家渲染设置",
+  "skpc9_ysm_quick_menu.message.open_failed": "打开 YSM 界面失败，详见 logs/latest.log。"
+}

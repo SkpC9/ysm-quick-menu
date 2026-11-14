@@ -1,0 +1,32 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+displayTest="IGNORE_ALL_VERSION"
+
+[[mods]]
+    modId="skpc9_ysm_quick_menu"
+    version="${version}"
+    displayName="YSM Quick Menu"
+    description='''Adds pause-menu buttons that open the Yes Steve Model model selection screen and the extra player render config screen. No keybind required.'''
+    authors="SkpC9"
+
+[[dependencies.skpc9_ysm_quick_menu]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="CLIENT"
+
+[[dependencies.skpc9_ysm_quick_menu]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20.1,1.20.2)"
+    ordering="NONE"
+    side="CLIENT"
+
+[[dependencies.skpc9_ysm_quick_menu]]
+    modId="yes_steve_model"
+    mandatory=false
+    versionRange="[2.3.3,)"
+    ordering="AFTER"
+    side="CLIENT"

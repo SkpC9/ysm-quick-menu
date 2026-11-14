@@ -1,0 +1,5 @@
+{
+  "skpc9_ysm_quick_menu.button.model": "YSM Models",
+  "skpc9_ysm_quick_menu.button.extra_player_render": "Extra Player Render",
+  "skpc9_ysm_quick_menu.message.open_failed": "Failed to open the YSM screen. See logs/latest.log for details."
+}
