@@ -55,9 +55,10 @@ javap -c -p -classpath projects/1.21.1-neoforge/build/libs/ysm-quick-menu-1.0.0-
 
 1. 启动游戏，进入任意世界（按钮只在 `PauseScreen`）；
 2. 按 `Esc`；
-3. 菜单底部中央应出现**两个**按钮：“YSM 模型”和“额外玩家渲染设置”；
+3. 菜单左下角应出现**两个**按钮：“YSM 模型”和“额外玩家渲染设置”；
 4. 分别点击：应打开 YSM 模型选择界面 / 额外玩家渲染配置界面；关闭后游戏不崩；
-5. 检查 `config/ysm-quick-menu.json` 已自动生成（中文注释教程），`logs/latest.log` 里有 `YSM Quick Menu: config ...` 和两个 `resolved to ...`。
+5. 暂停菜单 → **Mods** → “YSM Quick Menu” 条目上应有设置按钮，点击打开设置界面；
+6. 检查 `config/ysm-quick-menu.json` 已自动生成（中文注释教程），`logs/latest.log` 里有 `YSM Quick Menu: config ...` 和两个 `resolved to ...`。
 
 ### 1.21.1 NeoForge
 
@@ -80,13 +81,16 @@ javap -c -p -classpath projects/1.21.1-neoforge/build/libs/ysm-quick-menu-1.0.0-
 | `screens.model` 加一个不存在的类名 | 启动正常，候选按顺序跳过；日志列出尝试列表 |
 | 故意写坏 JSON | 日志 `failed to load ... Falling back`，按钮仍用内置默认值；文件未被覆盖 |
 | 把 `configVersion` 改成 99 | 启动正常，日志提示版本比模组新；文件未被改写 |
+| 模组列表打开设置界面，改文字/锚点/启用后「保存并应用」 | 返回模组列表；配置文件被写回且 `_comment*` 字段保留；暂停菜单下次打开时按新配置重建 |
+| 游戏内把两个 YSM 按钮都设为禁用并保存 | 暂停菜单不再出现 YSM 按钮；重启后依旧 |
+| 游戏内在候选类名里追加一个错误类名并保存 | 正常保存；对应按钮候选全部失效时隐藏并有 ERROR 日志 |
 
 ## 失败排查
 
 | 现象 | 可能原因 | 处理 |
 |---|---|---|
 | 某个按钮不出现，日志有 `none of the known classes for screen '...'` ERROR | 该界面的候选类全部失效（YSM 更新后重新混淆） | 按日志里的候选列表，用 `find_ysm_screens.py --check` 找新类名，加到 `config/ysm-quick-menu.json` 对应数组后重启；随模组发布则更新 `screens.json` |
-| 两个按钮都不出现，日志有 `YSM Quick Menu disabled` | 所有启用界面的候选都失效 | 同上；确认配置里的类名不是拼错的 |
+| 两个按钮都不出现，日志有 `YSM Quick Menu disabled` | 所有启用界面的候选都失效 | 从模组列表打开本模组的设置界面更新候选并保存，重启；确认配置里的类名不是拼错的 |
 | 按钮不出现，游戏正常且无 ERROR | YSM 未安装（可选依赖，模组直接 no-op） | 正常现象；装 YSM 后按钮才会出现 |
 | 按钮出现在错误位置 / 重叠 | 锚点或 `offsetX/offsetY` 配置 | 检查 `config/ysm-quick-menu.json`；不同锚点的按钮会各自成组 |
 | 按钮不出现，暂停菜单被其它 mod 替换 | 其它 mod 的暂停界面不是 `PauseScreen` | 临时禁用替换类 mod 验证 |

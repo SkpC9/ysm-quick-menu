@@ -60,16 +60,25 @@ Java 包名统一为 `skpc9.ysmqm`，modId 为 `skpc9_ysm_quick_menu`。两边�
 - 合并语义是**追加**而不是替换：YSM 更新后，已有配置不会压住 jar 里的默认名；用户只需把新类名加进数组。
 - `configVersion` 用于将来迁移；版本不匹配只打日志，不自动改写用户文件。
 - 解析失败（JSON 语法、类型、非法 anchor）回退到默认值并打 `WARN`，不会因为用户手滑而禁用模组。
-- 配置在客户端启动时读一次，改完需要重启客户端。
+- 配置在客户端启动时读一次；手动改文件需要重启客户端。
+- 游戏内设置：入口走加载器自带机制，在 `YsmQuickMenu` 构造期注册——Forge 用 `MinecraftForge.registerConfigScreen`，NeoForge 用 `ModContainer.registerExtensionPoint(IConfigScreenFactory.class, ...)`；两者都在模组列表（Mods 界面）的本模组条目上显示设置按钮，打开 `ConfigScreen`（parent = 模组列表界面）。保存时把当前值就地写回 `config/ysm-quick-menu.json`（`_comment*` 等未知字段保留）并重新解析候选类名，返回模组列表；暂停菜单下次打开时生效。配置实例是 `QuickMenuConfig.get()` 单例，暂停菜单与设置界面共用。
+- `ConfigScreen` 的排版：每个配置项左侧有常驻文字标签（在 `render` 里绘制并随内容滚动，不依赖 EditBox 占位提示），每个按钮一个带橙色竖条标题的面板；三行表单依次为「启用/按钮文字」「锚点/宽/高」「偏移 X、Y/自定义 X、Y」；候选类名区每个输入框带名称标签。布局示意：
+
+  ```
+  ▎YSM 模型
+   启用 [已启用]      按钮文字 [__________]
+   锚点 [bottom_left] 宽 [120] 高 [20]
+   偏移 X [0] Y [0]    自定义 X [__] Y [__]
+  ```
 
 按钮字段：`enabled`、`text`（空 = 本地化 key）、`anchor`、`x`/`y`（仅 `custom`）、`offsetX`/`offsetY`、`width`/`height`。
 
 ## 按钮布局
 
-- 锚点：`bottom_center`（默认）、`bottom_left`、`bottom_right`、`top_left`、`top_right`、`custom`；
+- 锚点：`bottom_center`、`bottom_left`（默认）、`bottom_right`、`top_left`、`top_right`、`custom`；
 - 同一锚点上的多个按钮自动横向并排、整体居中/对齐；横向放不下时自动上下堆叠；
 - `custom` 直接使用 `x`/`y`；`offsetX`/`offsetY` 在所有锚点上生效，最后统一 clamp 到屏幕内；
-- 默认两个按钮都在底部居中，各 120×20、间隔 4px，y = 屏幕高度 - 30。
+- 默认两个 YSM 按钮都在左下角（`bottom_left`），各 120×20、间隔 4px，y = 屏幕高度 - 30。
 
 ## 本地化
 
@@ -88,20 +97,11 @@ Java 包名统一为 `skpc9.ysmqm`，modId 为 `skpc9_ysm_quick_menu`。两边�
 
 版本号在各自 `build.gradle` 的 `version` 里维护（当前 1.0.0），`processResources` 会把它注入 `mods.toml` / `neoforge.mods.toml` 的 `${version}` 占位符。
 
-### 网络
-
-首次构建需要下载加载器、Mappings 和 Minecraft 工件。本机常用本地代理：
-
-- HTTP 代理：设置 `JAVA_TOOL_OPTIONS=-Dhttp.proxyHost=... -Dhttp.proxyPort=...`（以及 https 对应项）；
-- 只有 SOCKS5 时，用 `tools/http_to_socks.py` 把 HTTP CONNECT 转发到 SOCKS5，再按 HTTP 代理设置。
-
-依赖会进入 `~/.gradle/caches`，之后可离线构建。
-
 ## 错误处理
 
 - **YSM 未安装**：`YsmScreens.ysmInstalled()`（探测稳定的 `YesSteveModel` 主类）为 false，模组直接 no-op，不注册监听、不报错。
 - **某个界面在已安装的 YSM 里找不到**：只隐藏对应按钮，打一条 `ERROR` 日志（含 key、候选列表、配置路径、jar 内资源路径），另一个按钮照常工作。
-- **所有启用的界面都找不到**：`ClientInit.register()` 打 `ERROR` 并禁用本模组，不阻断启动。
+- **所有启用的界面都找不到**：`ClientInit.register()` 打 `ERROR` 并停用本模组（不阻断启动）；配置实例不受影响，仍可从模组列表打开设置界面修复候选，重启后生效。
 - **点击后构造失败**（构造器签名变化）：`YsmScreens.open()` 抛 `IllegalStateException`（带 key、类名、配置路径、候选列表）；按钮回调捕获后打 `ERROR` 并在聊天栏提示，不会让客户端崩溃。
 - **配置损坏**：`QuickMenuConfig` 打 `ERROR` 并使用内置候选；`configVersion` 不匹配只打日志，不改用户文件。
 

@@ -9,13 +9,13 @@
     "extra_player_render": []
   },
 
-  "_comment_buttons": "【按钮教程】enabled：是否显示这个按钮；text：按钮文字，留空则使用内置的中/英文；anchor：锚点，可选 bottom_center / bottom_left / bottom_right / top_left / top_right / custom，同一个锚点上的多个按钮会自动并排，横向空间不够时自动上下堆叠。",
+  "_comment_buttons": "【按钮教程】enabled：是否显示这个按钮；text：按钮文字，留空则使用内置的中/英文；anchor：锚点，可选 bottom_center / bottom_left / bottom_right / top_left / top_right / custom，同一个锚点上的多个按钮会自动并排，横向空间不够时自动上下堆叠。这些值也可以在游戏内修改：暂停菜单 → Mods → 本模组条目的设置按钮，打开设置界面后保存会写回本文件（_comment 等注释字段保留）。",
 
   "buttons": {
     "model": {
       "enabled": true,
       "text": "",
-      "anchor": "bottom_center",
+      "anchor": "bottom_left",
       "_comment_xy": "【坐标教程】一般用 anchor 自动排版就够了，x / y 只在 anchor 为 custom 时生效。坐标系：屏幕左上角是 (0,0)，x 向右增大，y 向下增大，单位是 GUI 像素（受“界面尺寸”缩放影响，缩放越大同样的数字看起来越大）。举例：想放右上角，可以 anchor 填 top_right，再 offsetX 填 -20、offsetY 填 40 往左下微调；如果一定要绝对坐标，就把 anchor 改成 custom，x 填 20、y 填 40，按钮左上角就会落在距屏幕左边 20、上边 40 的位置。offsetX / offsetY 是在锚点算出的位置上的微调，正数向右 / 向下。",
       "x": null,
       "y": null,
@@ -27,7 +27,7 @@
     "extra_player_render": {
       "enabled": true,
       "text": "",
-      "anchor": "bottom_center",
+      "anchor": "bottom_left",
       "_comment_xy": "【坐标教程】同上：x / y 只在 anchor 为 custom 时生效；平时用 anchor + offsetX / offsetY 即可。",
       "x": null,
       "y": null,

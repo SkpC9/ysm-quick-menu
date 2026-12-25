@@ -1,6 +1,6 @@
 # AGENTS.md
 
-给在本仓库工作的 AI/开发者的项目约定。先读这里，再看 `docs/`。本机专属信息在 `AGENTS.local.md`（未入库）。
+给在本仓库工作的 AI/开发者的项目约定。先读这里，再看 `docs/`。
 
 ## 项目是什么
 
@@ -15,7 +15,7 @@ Minecraft 客户端小模组：在暂停菜单加按钮，点击用反射打开 
 
 2. **YSM 没有公开 API，类名是混淆的。**
    候选类名不在源码里：默认值在 `src/main/resources/ysm_quick_menu/screens.json`（每平台各一份），用户可在 `config/ysm-quick-menu.json` 的 `screens` 数组追加（追加值优先）。这些名字只对特定 YSM 构建有效，且 YSM 每个版本都会重新混淆（实测相邻版本仅 2.4% 类名相同）。不要假设名字稳定，也不要在没有验证的情况下改。
-   如果 YSM 已安装但某个界面的候选全部失效，`ClientInit.register()` 只隐藏该按钮并打 `ERROR`（带 key、配置路径、候选列表）；全部失效才禁用本模组（不阻断启动）。不要改成静默 return。
+   如果 YSM 已安装但某个界面的候选全部失效，`ClientInit.register()` 只隐藏该按钮并打 `ERROR`（带 key、配置路径、候选列表）；全部失效才禁用本模组（不阻断启动），此时仍可从模组列表打开设置界面修复候选（重启后生效）。不要改成静默 return。
 
 3. **两个平台源码必须同步。**
    `projects/1.20.1-forge` 和 `projects/1.21.1-neoforge` 逻辑相同，只差加载器 API（事件总线、事件包名、`@Mod` 注解包、`FMLPaths` 包）。改一个功能时两个都要改；`screens.json` 因 YSM 类名不同也必须分别维护。
@@ -30,7 +30,7 @@ Minecraft 客户端小模组：在暂停菜单加按钮，点击用反射打开 
 
 7. **隐私：公开仓库不写可识别到具体机器的信息。**
    - 不提交本机绝对路径（如 `D:\...\jdk`、用户目录下的实例路径）、真实邮箱、用户名、token、密钥；
-   - 本机路径、游戏实例、代理等只写在 `AGENTS.local.md`（已在 `.gitignore`）；
+   - 本机路径、游戏实例、代理等只写在仓库外的本地文件里，不入库；
    - Git 提交邮箱使用 GitHub noreply（`<id>+<username>@users.noreply.github.com`），不要用真实邮箱；
    - 提交前自查：
 
@@ -56,17 +56,7 @@ cd ..\1.21.1-neoforge
 .\gradlew.bat clean build
 ```
 
-首次构建需要联网（Maven）。如果直连不可用，可以走本地 HTTP 代理，或用 `tools/http_to_socks.py` 把 SOCKS5 转成 HTTP CONNECT：
-
-```powershell
-# 起一个本地 HTTP CONNECT -> SOCKS5 桥（示例：SOCKS5 在 127.0.0.1:10808）
-python tools\http_to_socks.py 18080 127.0.0.1 10808
-
-# 让 Gradle 和 NeoForm 子进程都走它
-$env:JAVA_TOOL_OPTIONS = '-Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=18080 -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=18080'
-```
-
-NeoForm 的 `java.net.http.HttpClient` 不认 `socksProxyHost`，所以必须走 HTTP 代理或上面的桥。
+首次构建需要联网（Maven）。
 
 ## 验证
 
@@ -86,9 +76,10 @@ javap -c -p -classpath projects\1.20.1-forge\build\libs\<jar> "skpc9.ysmqm.Clien
 
 ## 代码地图
 
-- `skpc9.ysmqm.YsmQuickMenu`：`@Mod("skpc9_ysm_quick_menu")` 入口，检测客户端环境后注册。
+- `skpc9.ysmqm.YsmQuickMenu`：`@Mod("skpc9_ysm_quick_menu")` 入口，检测客户端环境后注册；并注册加载器的配置界面入口（Forge `MinecraftForge.registerConfigScreen` / NeoForge `IConfigScreenFactory`），设置界面从模组列表进入。
 - `skpc9.ysmqm.ClientInit`：`ScreenEvent.Init.Post` 监听，`PauseScreen` 上按配置加按钮；负责锚点布局、本地化文字、点击回调。
-- `skpc9.ysmqm.QuickMenuConfig`：读取/生成 `config/ysm-quick-menu.json`，校验字段，提供 `ButtonSpec`；已有文件绝不覆盖。
+- `skpc9.ysmqm.QuickMenuConfig`：读取/生成 `config/ysm-quick-menu.json`，校验字段，提供可变 `ButtonSpec` 与 `save()`（就地写回，保留注释字段）；启动时已有文件绝不自动覆盖。
+- `skpc9.ysmqm.ConfigScreen`：游戏内设置界面（从模组列表的设置按钮进入）；保存后写回配置并重解析候选，暂停菜单下次打开时生效。
 - `skpc9.ysmqm.YsmScreens`：反射桥，合并配置候选 + jar 内 `screens.json`，`available(key)` + `open(key)`。
 
 ## 版本与发布
@@ -97,7 +88,3 @@ javap -c -p -classpath projects\1.20.1-forge\build\libs\<jar> "skpc9.ysmqm.Clien
 - jar 文件名保持 `ysm-quick-menu-<version>-<loader>-<mc>.jar`。
 - Git 提交用 `feat:` / `fix:` / `docs:` / `chore:` 前缀；发版打 `vX.Y.Z` 标签。
 - 不在仓库里提交 jar；发布时把 jar 挂到 GitHub Release。
-
-## 本机路径
-
-见 `AGENTS.local.md`（未入库，包含 JDK、游戏实例、代理等本机信息）。

@@ -33,7 +33,9 @@ modId 为 `skpc9_ysm_quick_menu`，Java 包名为 `skpc9.ysmqm`。
 
 ## 配置
 
-首次启动会生成 `config/ysm-quick-menu.json`（带中文教程注释字段）。**已存在的文件不会被覆盖**；改完需要重启客户端。
+首次启动会生成 `config/ysm-quick-menu.json`（带中文教程注释字段）。**已存在的文件不会被自动覆盖**；手动改完需要重启客户端。
+
+也可以直接在游戏里改：暂停菜单 → **Mods** → 本模组条目的设置按钮（加载器自带的模组设置入口）打开设置界面，可以修改每个按钮的启用状态、文字、锚点、尺寸、偏移、坐标和候选类名；点「保存并应用」会写回配置文件（注释字段保留），暂停菜单下次打开时生效。
 
 ```json
 {
@@ -46,7 +48,7 @@ modId 为 `skpc9_ysm_quick_menu`，Java 包名为 `skpc9.ysmqm`。
     "model": {
       "enabled": true,
       "text": "",
-      "anchor": "bottom_center",
+      "anchor": "bottom_left",
       "x": null, "y": null,
       "offsetX": 0, "offsetY": 0,
       "width": 120, "height": 20
@@ -54,7 +56,7 @@ modId 为 `skpc9_ysm_quick_menu`，Java 包名为 `skpc9.ysmqm`。
     "extra_player_render": {
       "enabled": true,
       "text": "",
-      "anchor": "bottom_center",
+      "anchor": "bottom_left",
       "x": null, "y": null,
       "offsetX": 0, "offsetY": 0,
       "width": 120, "height": 20
@@ -65,7 +67,7 @@ modId 为 `skpc9_ysm_quick_menu`，Java 包名为 `skpc9.ysmqm`。
 
 - `screens.*`：追加 YSM 界面类名（全限定名），排在 jar 内置默认值之前；数组顺序即优先级；
 - `text`：留空用内置中/英文，填了则原样显示；
-- `anchor`：`bottom_center` / `bottom_left` / `bottom_right` / `top_left` / `top_right` / `custom`；同一锚点的按钮自动并排，横向不够时上下堆叠；
+- `anchor`：`bottom_center` / `bottom_left` / `bottom_right` / `top_left` / `top_right` / `custom`（默认 `bottom_left`）；同一锚点的按钮自动并排，横向不够时上下堆叠；
 - `x`/`y`：仅 `anchor` 为 `custom` 时生效（左上角为 `0,0`）；
 - `offsetX`/`offsetY`：在锚点位置上的微调。
 
@@ -105,26 +107,6 @@ cd ..\1.21.1-neoforge
 
 Gradle 版本由 wrapper 固定为 8.14。
 
-### 网络 / 代理
-
-首次构建需要从 Maven 下载 Forge/NeoForge、Mappings 和 Minecraft 工件。如果直连不可用，可以走代理：
-
-- **HTTP 代理**（推荐，Gradle 和 NeoForm 都认）：
-
-  ```powershell
-  $env:JAVA_TOOL_OPTIONS = '-Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=18080 -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=18080'
-  ```
-
-- **只有 SOCKS5 代理**：NeoForm 运行时的 `java.net.http.HttpClient` 不认 `socksProxyHost`，可以用 [tools/http_to_socks.py](tools/http_to_socks.py) 在本地把 HTTP CONNECT 转发到 SOCKS5：
-
-  ```powershell
-  python tools\http_to_socks.py 18080 127.0.0.1 10808
-  ```
-
-  然后按上面的 HTTP 代理方式设置。
-
-依赖会缓存在 `~/.gradle/caches`，后续离线构建不需要代理。
-
 ## 仓库结构
 
 ```
@@ -135,8 +117,7 @@ Gradle 版本由 wrapper 固定为 8.14。
 │   ├── 1.20.1-forge/       # Gradle 工程（ModDevGradle legacyforge）
 │   └── 1.21.1-neoforge/    # Gradle 工程（ModDevGradle）
 └── tools/
-    ├── find_ysm_screens.py # YSM 更新后重新定位界面类
-    └── http_to_socks.py    # 本地 HTTP CONNECT -> SOCKS5 桥
+    └── find_ysm_screens.py # YSM 更新后重新定位界面类
 ```
 
 `dist/` 不入库；需要分发的 jar 从各工程的 `build/libs` 取。

@@ -39,7 +39,7 @@ final class ClientInit {
 
         QuickMenuConfig config;
         try {
-            config = QuickMenuConfig.load();
+            config = QuickMenuConfig.get();
         } catch (Throwable t) {
             LOGGER.error("YSM Quick Menu: failed to load the config; using built-in defaults.", t);
             config = QuickMenuConfig.empty();
@@ -75,6 +75,8 @@ final class ClientInit {
 
         if (usable == 0) {
             // Do not block the game: log an error and disable this mod for the session.
+            // The config screen stays reachable from the loader's mods screen, so the
+            // candidate lists can still be fixed from there (applies after a restart).
             LOGGER.error("YSM Quick Menu disabled: none of the enabled YSM screens could be resolved.");
             return;
         }

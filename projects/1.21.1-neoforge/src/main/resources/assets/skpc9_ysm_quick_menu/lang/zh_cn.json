@@ -1,5 +1,25 @@
 {
   "skpc9_ysm_quick_menu.button.model": "YSM 模型",
   "skpc9_ysm_quick_menu.button.extra_player_render": "额外玩家渲染设置",
-  "skpc9_ysm_quick_menu.message.open_failed": "打开 YSM 界面失败，详见 logs/latest.log。"
+  "skpc9_ysm_quick_menu.message.open_failed": "打开 YSM 界面失败，详见 logs/latest.log。",
+  "skpc9_ysm_quick_menu.config.title": "YSM Quick Menu 设置",
+  "skpc9_ysm_quick_menu.config.enabled": "启用",
+  "skpc9_ysm_quick_menu.config.enabled_on": "已启用",
+  "skpc9_ysm_quick_menu.config.enabled_off": "已禁用",
+  "skpc9_ysm_quick_menu.config.text_label": "按钮文字",
+  "skpc9_ysm_quick_menu.config.anchor_label": "锚点",
+  "skpc9_ysm_quick_menu.config.width_label": "宽",
+  "skpc9_ysm_quick_menu.config.height_label": "高",
+  "skpc9_ysm_quick_menu.config.offset_label": "偏移",
+  "skpc9_ysm_quick_menu.config.offset_x_label": "X",
+  "skpc9_ysm_quick_menu.config.offset_y_label": "Y",
+  "skpc9_ysm_quick_menu.config.custom_label": "自定义",
+  "skpc9_ysm_quick_menu.config.custom_x_label": "X",
+  "skpc9_ysm_quick_menu.config.custom_y_label": "Y",
+  "skpc9_ysm_quick_menu.config.candidates_label": "界面候选类名",
+  "skpc9_ysm_quick_menu.config.candidates.model": "模型",
+  "skpc9_ysm_quick_menu.config.candidates.extra_player_render": "玩家渲染",
+  "skpc9_ysm_quick_menu.config.save": "保存并应用",
+  "skpc9_ysm_quick_menu.config.back": "返回",
+  "skpc9_ysm_quick_menu.config.save_failed": "保存失败，详见 logs/latest.log"
 }

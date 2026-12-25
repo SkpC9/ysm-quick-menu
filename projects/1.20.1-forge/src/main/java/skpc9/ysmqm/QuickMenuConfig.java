@@ -1,8 +1,13 @@
 package skpc9.ysmqm;
 
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 import net.minecraftforge.fml.loading.FMLPaths;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,8 +28,12 @@ import java.util.Map;
  *
  * <p>The file is a plain JSON document (Gson is bundled with Minecraft), so the
  * exact same parser can be used on Forge and NeoForge. On first launch a
- * commented template is copied from {@code /ysm_quick_menu/config_template.json};
- * an existing file is never overwritten.
+ * commented template is copied from {@code /ysm_quick_menu/config_template.json}.
+ * A file loaded at startup is never overwritten automatically, but the in-game
+ * settings screen ({@link ConfigScreen}) writes the current values back to it
+ * when the user saves; unknown fields (such as the {@code _comment*} tutorial
+ * keys) are preserved because saved values are patched into the parsed JSON
+ * in place.
  *
  * <p>The only platform-specific part is {@link FMLPaths}, which resolves the
  * {@code config/} directory for the current loader.
@@ -35,20 +44,25 @@ final class QuickMenuConfig {
 
     private static final String TEMPLATE_PATH = "/ysm_quick_menu/config_template.json";
     private static final Logger LOGGER = LoggerFactory.getLogger("skpc9_ysm_quick_menu");
+    private static final Gson PRETTY_GSON = new GsonBuilder().setPrettyPrinting().create();
 
-    private static final int DEFAULT_WIDTH = 120;
-    private static final int DEFAULT_HEIGHT = 20;
-    private static final int MIN_WIDTH = 20;
-    private static final int MAX_WIDTH = 400;
-    private static final int MIN_HEIGHT = 10;
-    private static final int MAX_HEIGHT = 60;
+    static final int DEFAULT_WIDTH = 120;
+    static final int DEFAULT_HEIGHT = 20;
+    static final int MIN_WIDTH = 20;
+    static final int MAX_WIDTH = 400;
+    static final int MIN_HEIGHT = 10;
+    static final int MAX_HEIGHT = 60;
 
     private final Path path;
+    /** The parsed file, kept so {@link #save()} can patch values in place. Null when the file was unusable. */
+    private final JsonObject root;
     private final Map<String, List<String>> screens;
     private final Map<String, ButtonSpec> buttons;
 
-    private QuickMenuConfig(Path path, Map<String, List<String>> screens, Map<String, ButtonSpec> buttons) {
+    private QuickMenuConfig(Path path, JsonObject root, Map<String, List<String>> screens,
+                            Map<String, ButtonSpec> buttons) {
         this.path = path;
+        this.root = root;
         this.screens = screens;
         this.buttons = buttons;
     }
@@ -62,7 +76,7 @@ final class QuickMenuConfig {
         if (!Files.isRegularFile(file)) {
             LOGGER.warn("YSM Quick Menu: config {} is missing and no template could be written; "
                     + "falling back to the bundled candidate lists.", file);
-            return new QuickMenuConfig(file, Map.of(), Map.of());
+            return new QuickMenuConfig(file, null, new LinkedHashMap<>(), new LinkedHashMap<>());
         }
 
         try {
@@ -71,13 +85,27 @@ final class QuickMenuConfig {
         } catch (Exception e) {
             LOGGER.error("YSM Quick Menu: failed to load {}. Falling back to the bundled candidate lists; "
                     + "fix or delete the file to remove this error.", file, e);
-            return new QuickMenuConfig(file, Map.of(), Map.of());
+            return new QuickMenuConfig(file, null, new LinkedHashMap<>(), new LinkedHashMap<>());
         }
     }
 
     /** Fallback used only when the loader config directory cannot even be resolved. */
     static QuickMenuConfig empty() {
-        return new QuickMenuConfig(Path.of(FILE_NAME), Map.of(), Map.of());
+        return new QuickMenuConfig(Path.of(FILE_NAME), null, new LinkedHashMap<>(), new LinkedHashMap<>());
+    }
+
+    private static QuickMenuConfig cached;
+
+    /**
+     * The shared instance: the pause-menu handler and the in-game config screen
+     * (opened from the loader's mods screen) must edit the same object so a
+     * save is immediately visible to both.
+     */
+    static synchronized QuickMenuConfig get() {
+        if (cached == null) {
+            cached = load();
+        }
+        return cached;
     }
 
     private static void ensureTemplate(Path directory, Path file) {
@@ -119,7 +147,7 @@ final class QuickMenuConfig {
                     + "Unknown options are ignored.", file, version, CURRENT_VERSION);
         }
 
-        return new QuickMenuConfig(file, parseScreens(root), parseButtons(root));
+        return new QuickMenuConfig(file, root, parseScreens(root), parseButtons(root));
     }
 
     private static Map<String, List<String>> parseScreens(JsonObject root) {
@@ -143,7 +171,7 @@ final class QuickMenuConfig {
             } else if (element != null && !element.isJsonNull()) {
                 LOGGER.warn("YSM Quick Menu: config field 'screens.{}' should be an array of class names; ignored.", key);
             }
-            result.put(key, List.copyOf(candidates));
+            result.put(key, candidates);
         }
         return result;
     }
@@ -169,7 +197,7 @@ final class QuickMenuConfig {
         return new ButtonSpec(
                 boolOr(object, path, "enabled", true),
                 stringOr(object, path, "text", ""),
-                Anchor.parse(stringOr(object, path, "anchor", "bottom_center"), path),
+                Anchor.parse(stringOr(object, path, "anchor", "bottom_left"), path),
                 nullableInt(object, path, "x"),
                 nullableInt(object, path, "y"),
                 intOr(object, path, "offsetX", 0),
@@ -182,12 +210,70 @@ final class QuickMenuConfig {
         return screens.getOrDefault(key, List.of());
     }
 
+    /** Replaces the user-added candidate list for one YSM screen (used by the settings screen). */
+    void setExtraCandidates(String key, List<String> candidates) {
+        screens.put(key, new ArrayList<>(candidates));
+    }
+
     ButtonSpec button(String key) {
         return buttons.getOrDefault(key, ButtonSpec.defaults());
     }
 
     Path path() {
         return path;
+    }
+
+    /**
+     * Writes the current values back to the config file. Known fields are patched
+     * into the parsed JSON in place so tutorial comment keys and any unknown
+     * fields survive; a config whose file could not be parsed is written from
+     * scratch (without comments).
+     */
+    void save() throws IOException {
+        JsonObject out = root != null ? root : new JsonObject();
+        out.addProperty("configVersion", CURRENT_VERSION);
+
+        JsonObject screensObj = childObject(out, "screens");
+        for (String key : YsmScreens.KEYS) {
+            JsonArray array = new JsonArray();
+            for (String candidate : extraCandidates(key)) {
+                array.add(candidate);
+            }
+            screensObj.add(key, array);
+        }
+
+        JsonObject buttonsObj = childObject(out, "buttons");
+        for (String key : YsmScreens.KEYS) {
+            ButtonSpec spec = buttons.get(key);
+            if (spec == null) {
+                continue;
+            }
+            JsonElement existing = buttonsObj.get(key);
+            JsonObject button = existing != null && existing.isJsonObject() ? existing.getAsJsonObject() : new JsonObject();
+            button.addProperty("enabled", spec.enabled);
+            button.addProperty("text", spec.text);
+            button.addProperty("anchor", spec.anchor.name().toLowerCase(Locale.ROOT));
+            button.add("x", spec.x == null ? JsonNull.INSTANCE : new JsonPrimitive(spec.x));
+            button.add("y", spec.y == null ? JsonNull.INSTANCE : new JsonPrimitive(spec.y));
+            button.addProperty("offsetX", spec.offsetX);
+            button.addProperty("offsetY", spec.offsetY);
+            button.addProperty("width", spec.width);
+            button.addProperty("height", spec.height);
+            buttonsObj.add(key, button);
+        }
+
+        Files.writeString(path, PRETTY_GSON.toJson(out), StandardCharsets.UTF_8);
+        LOGGER.info("YSM Quick Menu: saved config to {}", path);
+    }
+
+    private static JsonObject childObject(JsonObject parent, String key) {
+        JsonElement element = parent.get(key);
+        if (element != null && element.isJsonObject()) {
+            return element.getAsJsonObject();
+        }
+        JsonObject created = new JsonObject();
+        parent.add(key, created);
+        return created;
     }
 
     private static JsonObject objectOrNull(JsonObject parent, String key, String path) {
@@ -258,7 +344,7 @@ final class QuickMenuConfig {
         return null;
     }
 
-    private static int clamp(int value, int min, int max) {
+    static int clamp(int value, int min, int max) {
         return Math.max(min, Math.min(max, value));
     }
 
@@ -268,29 +354,29 @@ final class QuickMenuConfig {
 
         static Anchor parse(String raw, String path) {
             if (raw == null || raw.isBlank()) {
-                return BOTTOM_CENTER;
+                return BOTTOM_LEFT;
             }
             try {
                 return Anchor.valueOf(raw.trim().toUpperCase(Locale.ROOT));
             } catch (IllegalArgumentException e) {
-                LOGGER.warn("YSM Quick Menu: config field '{}.anchor' = '{}' is invalid; using 'bottom_center'. "
+                LOGGER.warn("YSM Quick Menu: config field '{}.anchor' = '{}' is invalid; using 'bottom_left'. "
                         + "Valid values: bottom_center, bottom_left, bottom_right, top_left, top_right, custom.", path, raw);
-                return BOTTOM_CENTER;
+                return BOTTOM_LEFT;
             }
         }
     }
 
-    /** Per-button settings, already validated. */
+    /** Per-button settings. Mutable so the settings screen can edit them; {@link #save()} persists them. */
     static final class ButtonSpec {
-        final boolean enabled;
-        final String text;
-        final Anchor anchor;
-        final Integer x;
-        final Integer y;
-        final int offsetX;
-        final int offsetY;
-        final int width;
-        final int height;
+        boolean enabled;
+        String text;
+        Anchor anchor;
+        Integer x;
+        Integer y;
+        int offsetX;
+        int offsetY;
+        int width;
+        int height;
 
         private ButtonSpec(boolean enabled, String text, Anchor anchor, Integer x, Integer y,
                            int offsetX, int offsetY, int width, int height) {
@@ -306,7 +392,7 @@ final class QuickMenuConfig {
         }
 
         static ButtonSpec defaults() {
-            return new ButtonSpec(true, "", Anchor.BOTTOM_CENTER, null, null, 0, 0,
+            return new ButtonSpec(true, "", Anchor.BOTTOM_LEFT, null, null, 0, 0,
                     DEFAULT_WIDTH, DEFAULT_HEIGHT);
         }
     }
